@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/yourusername/zentab/main/icons/icon128.png" alt="ZenTab Icon" width="100">
+  <img src="./icons/icon128.png" alt="ZenTab Icon" width="100">
 </p>
 
 <h1 align="center">🚀 ZenTab Pro</h1>
@@ -41,7 +41,7 @@ Follow these steps to integrate **ZenTab** into your browser:
 
 1. **Download/Clone:** Download this repository as a `.zip` file or clone it using:
    ```bash
-   git clone https://github.com/mmizan85/zentab.git
+   https://github.com/mmizan85/ZenTab.git
     ```
 2. **Open Extensions Page:** Launch Chrome/Edge and navigate to `chrome://extensions/`.
 3. **Enable Developer Mode:** Toggle the "Developer mode" switch located at the top-right corner. 
