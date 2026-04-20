@@ -1,0 +1,528 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   ZenTab — styles.css  (v2)
+   Changes from v1:
+   • Trigger zone uses contain: strict to isolate repaint budget
+   • Tab items: removed animation on zt-active (prevents jank on switch)
+   • will-change scoped more tightly
+   • Popup styles live in popup.html <style> block — this file is
+     ONLY injected into page content, keeping its footprint minimal.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── CSS Custom Properties ──────────────────────────────────────────────── */
+:root {
+  --zt-accent:        #6ee7f7;
+  --zt-accent-glow:   rgba(110, 231, 247, 0.45);
+  --zt-accent-dim:    rgba(110, 231, 247, 0.15);
+  --zt-glass-bg:      rgba(10, 12, 20, 0.76);
+  --zt-glass-border:  rgba(255, 255, 255, 0.09);
+  --zt-glass-blur:    12px;
+  --zt-text:          rgba(220, 225, 240, 0.95);
+  --zt-text-muted:    rgba(160, 170, 195, 0.68);
+  --zt-surface:       rgba(255, 255, 255, 0.05);
+  --zt-surface-hover: rgba(255, 255, 255, 0.09);
+  --zt-danger:        #ff6b8a;
+  --zt-warn:          #f7c948;
+  --zt-radius:        14px;
+  --zt-bar-height:    58px;
+  --zt-font:          'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  --zt-mono:          'JetBrains Mono', 'Fira Code', monospace;
+  --zt-speed-slow:    420ms;
+  --zt-speed-normal:  230ms;
+  --zt-speed-fast:    120ms;
+  --zt-speed:         var(--zt-speed-normal);
+  --zt-easing:        cubic-bezier(0.34, 1.56, 0.64, 1);
+  --zt-easing-out:    cubic-bezier(0.16, 1, 0.3, 1);
+  --zt-z:             2147483640;
+}
+
+/* ─── Scoped reset — ZenTab elements only ────────────────────────────────── */
+#zt-root,
+#zt-root * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  font-family: var(--zt-font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeSpeed;
+}
+
+/* ─── Root wrapper ───────────────────────────────────────────────────────── */
+#zt-root {
+  /* Isolate ZenTab from page stacking contexts */
+  position: fixed;
+  top: 0; left: 0;
+  width: 0; height: 0;
+  z-index: var(--zt-z);
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* ─── Trigger Zone ────────────────────────────────────────────────────────── */
+#zt-trigger {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 4px;                 /* overridden by JS */
+  z-index: var(--zt-z);
+  background: transparent;
+  cursor: default;
+  pointer-events: all;
+  /* Contain repaint to trigger strip — critical for performance */
+  contain: strict;
+}
+
+/* Sidebar trigger */
+#zt-root.zt-sidebar #zt-trigger {
+  top: 0; left: 0;
+  width: 4px; height: 100%;
+  right: auto;
+}
+
+/* ─── Floating Bar ────────────────────────────────────────────────────────── */
+#zt-bar {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  /* Composited layer — no layout shift on show/hide */
+  transform: translateX(-50%) translateY(-100%);
+  z-index: calc(var(--zt-z) - 1);
+  width: min(96vw, 1200px);
+
+  background: var(--zt-glass-bg);
+  backdrop-filter: blur(var(--zt-glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--zt-glass-blur)) saturate(180%);
+  border: 1px solid var(--zt-glass-border);
+  border-top: none;
+  border-radius: 0 0 var(--zt-radius) var(--zt-radius);
+  box-shadow:
+    0 8px 40px rgba(0, 0, 0, 0.60),
+    0 0 0 0.5px rgba(255,255,255,0.04) inset,
+    0 1px 0   rgba(255,255,255,0.06) inset;
+
+  pointer-events: none;
+  opacity: 0;
+
+  /* Only animate GPU-composited properties */
+  transition:
+    transform var(--zt-speed) var(--zt-easing-out),
+    opacity   var(--zt-speed) ease;
+  will-change: transform, opacity;
+  contain: layout style;
+  overflow: hidden;
+}
+
+/* Visible state */
+#zt-bar.zt-visible {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* ─── Sidebar mode ────────────────────────────────────────────────────────── */
+#zt-root.zt-sidebar #zt-bar {
+  top: 0; left: 0; right: auto; bottom: 0;
+  transform: translateX(-100%);
+  width: 280px; height: 100vh;
+  border-radius: 0 var(--zt-radius) var(--zt-radius) 0;
+  border-top: 1px solid var(--zt-glass-border);
+  border-left: none;
+}
+#zt-root.zt-sidebar #zt-bar.zt-visible { transform: translateX(0); }
+
+/* ─── Solid theme ─────────────────────────────────────────────────────────── */
+#zt-root.zt-solid #zt-bar {
+  background: rgba(8, 10, 18, 0.98);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ─── Bar inner layout ────────────────────────────────────────────────────── */
+#zt-bar-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ─── Search row ──────────────────────────────────────────────────────────── */
+#zt-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--zt-glass-border);
+}
+
+#zt-search-wrap { position: relative; flex: 1; }
+
+#zt-search-input {
+  width: 100%;
+  background: var(--zt-surface);
+  border: 1px solid var(--zt-glass-border);
+  border-radius: 8px;
+  color: var(--zt-text);
+  font-size: 13px;
+  font-family: var(--zt-font);
+  padding: 6px 10px 6px 32px;
+  transition:
+    border-color var(--zt-speed-fast) ease,
+    background   var(--zt-speed-fast) ease;
+}
+#zt-search-input::placeholder { color: var(--zt-text-muted); }
+#zt-search-input:focus {
+  background: var(--zt-surface-hover);
+  border-color: var(--zt-accent);
+  box-shadow: 0 0 0 3px var(--zt-accent-dim);
+}
+
+#zt-search-icon {
+  position: absolute;
+  left: 9px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--zt-text-muted);
+  pointer-events: none;
+  width: 14px; height: 14px;
+}
+
+/* ─── Action buttons ──────────────────────────────────────────────────────── */
+.zt-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: var(--zt-surface);
+  border: 1px solid var(--zt-glass-border);
+  border-radius: 8px;
+  color: var(--zt-text-muted);
+  font-size: 12px;
+  font-family: var(--zt-font);
+  padding: 5px 10px;
+  cursor: pointer;
+  transition:
+    background    var(--zt-speed-fast) ease,
+    color         var(--zt-speed-fast) ease,
+    border-color  var(--zt-speed-fast) ease;
+  white-space: nowrap;
+  user-select: none;
+}
+.zt-action-btn:hover {
+  background: var(--zt-surface-hover);
+  color: var(--zt-text);
+  border-color: var(--zt-accent);
+}
+.zt-action-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+.zt-accent-btn {
+  background: var(--zt-accent-dim);
+  border-color: rgba(110, 231, 247, 0.28);
+  color: var(--zt-accent);
+}
+.zt-accent-btn:hover { background: rgba(110, 231, 247, 0.22); }
+
+/* ─── Tab list ────────────────────────────────────────────────────────────── */
+#zt-tab-list {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.11) transparent;
+  flex-wrap: nowrap;
+  min-height: var(--zt-bar-height);
+  /* Let the GPU handle scrolling — avoids layout recalc on every frame */
+  -webkit-overflow-scrolling: touch;
+}
+#zt-root.zt-sidebar #zt-tab-list {
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  align-items: stretch;
+  padding: 8px;
+  flex: 1;
+}
+
+#zt-tab-list::-webkit-scrollbar { height: 4px; width: 4px; }
+#zt-tab-list::-webkit-scrollbar-track { background: transparent; }
+#zt-tab-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 2px; }
+
+/* ─── Tab item ────────────────────────────────────────────────────────────── */
+.zt-tab-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--zt-surface);
+  border: 1px solid var(--zt-glass-border);
+  border-radius: 10px;
+  padding: 5px 10px 5px 8px;
+  cursor: pointer;
+
+  /* Only transition non-layout properties */
+  transition:
+    background   var(--zt-speed-fast) ease,
+    border-color var(--zt-speed-fast) ease,
+    box-shadow   var(--zt-speed-fast) ease,
+    opacity      var(--zt-speed-fast) ease;
+
+  flex-shrink: 0;
+  min-width: 100px;
+  max-width: 200px;
+  position: relative;
+  user-select: none;
+  animation: zt-tab-in var(--zt-speed) var(--zt-easing-out) both;
+}
+#zt-root.zt-sidebar .zt-tab-item { max-width: none; flex-shrink: 1; width: 100%; }
+
+.zt-tab-item:hover {
+  background: var(--zt-surface-hover);
+  border-color: rgba(255,255,255,0.16);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+}
+
+/* Active tab */
+.zt-tab-item.zt-active {
+  background: var(--zt-accent-dim);
+  border-color: rgba(110, 231, 247, 0.5);
+  box-shadow:
+    0 0 0 1px rgba(110, 231, 247, 0.18),
+    0 0 14px rgba(110, 231, 247, 0.12);
+  /* No entry animation on already-active tabs — avoids flash on refresh */
+  animation: none;
+}
+.zt-tab-item.zt-active .zt-tab-title {
+  color: var(--zt-accent);
+  font-weight: 600;
+}
+
+/* Pinned */
+.zt-tab-item.zt-pinned { min-width: 44px; max-width: 44px; }
+.zt-tab-item.zt-pinned .zt-tab-title { display: none; }
+
+/* Audible */
+.zt-tab-item.zt-audible::after {
+  content: '♪';
+  position: absolute; top: 2px; right: 22px;
+  font-size: 9px; color: var(--zt-warn);
+  pointer-events: none;
+}
+
+/* Hibernated */
+.zt-tab-item.zt-hibernated { opacity: 0.5; filter: grayscale(0.45); }
+
+/* Drag */
+.zt-tab-item.zt-dragging   { opacity: 0.38; }
+.zt-tab-item.zt-drop-before { box-shadow: -3px 0 0 var(--zt-accent); }
+.zt-tab-item.zt-drop-after  { box-shadow:  3px 0 0 var(--zt-accent); }
+
+/* ─── Favicon ─────────────────────────────────────────────────────────────── */
+.zt-favicon {
+  width: 16px; height: 16px;
+  border-radius: 4px; object-fit: contain;
+  background: var(--zt-surface-hover); flex-shrink: 0;
+}
+.zt-favicon-placeholder {
+  width: 16px; height: 16px; border-radius: 4px;
+  background: var(--zt-surface-hover);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 9px; color: var(--zt-text-muted);
+}
+
+/* ─── Tab title ───────────────────────────────────────────────────────────── */
+.zt-tab-title {
+  font-size: 12.5px; color: var(--zt-text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  flex: 1; min-width: 0; line-height: 1.3;
+}
+
+/* ─── Close button ────────────────────────────────────────────────────────── */
+.zt-tab-close {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: transparent; color: var(--zt-text-muted);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; opacity: 0; cursor: pointer;
+  transition: opacity var(--zt-speed-fast) ease, background var(--zt-speed-fast) ease;
+}
+.zt-tab-item:hover .zt-tab-close { opacity: 1; }
+.zt-tab-close:hover { background: rgba(255,107,138,0.22); color: var(--zt-danger); }
+.zt-tab-close svg { width: 10px; height: 10px; }
+
+/* ─── Context menu ────────────────────────────────────────────────────────── */
+#zt-context-menu {
+  position: fixed;
+  z-index: calc(var(--zt-z) + 10);
+  background: var(--zt-glass-bg);
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid var(--zt-glass-border);
+  border-radius: 11px; padding: 5px;
+  min-width: 178px;
+  box-shadow: 0 14px 40px rgba(0,0,0,0.55);
+  animation: zt-menu-in var(--zt-speed-fast) var(--zt-easing-out) both;
+}
+.zt-menu-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 10px; border-radius: 7px;
+  font-size: 12.5px; color: var(--zt-text); cursor: pointer;
+  transition: background var(--zt-speed-fast) ease;
+  user-select: none;
+}
+.zt-menu-item:hover { background: var(--zt-surface-hover); }
+.zt-menu-item.zt-danger { color: var(--zt-danger); }
+.zt-menu-item.zt-danger:hover { background: rgba(255,107,138,0.12); }
+.zt-menu-item svg { width: 13px; height: 13px; opacity: 0.8; }
+.zt-menu-sep { height: 1px; background: var(--zt-glass-border); margin: 4px 0; }
+
+/* ─── Status bar ──────────────────────────────────────────────────────────── */
+#zt-status-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 14px;
+  border-top: 1px solid var(--zt-glass-border);
+  font-size: 11px; color: var(--zt-text-muted);
+}
+#zt-tab-count-badge { display: inline-flex; align-items: center; gap: 4px; }
+#zt-tab-count-badge strong { color: var(--zt-accent); font-variant-numeric: tabular-nums; }
+
+/* ─── Session panel ───────────────────────────────────────────────────────── */
+#zt-session-panel {
+  position: absolute;
+  bottom: calc(100% + 8px); right: 12px;
+  width: 300px;
+  background: var(--zt-glass-bg);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--zt-glass-border);
+  border-radius: var(--zt-radius);
+  box-shadow: 0 14px 44px rgba(0,0,0,0.55);
+  padding: 14px;
+  z-index: calc(var(--zt-z) + 5);
+  animation: zt-panel-in var(--zt-speed) var(--zt-easing-out) both;
+}
+#zt-root.zt-sidebar #zt-session-panel {
+  left: calc(100% + 8px); bottom: auto;
+  top: 50%; right: auto;
+  transform: translateY(-50%);
+}
+.zt-panel-title {
+  font-size: 13px; font-weight: 700; color: var(--zt-text);
+  margin-bottom: 10px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.zt-panel-title button {
+  background: none; color: var(--zt-text-muted);
+  cursor: pointer; font-size: 16px; line-height: 1;
+  padding: 0 2px; border-radius: 4px;
+}
+.zt-panel-title button:hover { color: var(--zt-text); background: var(--zt-surface-hover); }
+
+#zt-session-save-row { display: flex; gap: 6px; margin-bottom: 10px; }
+
+#zt-session-name-input {
+  flex: 1;
+  background: var(--zt-surface); border: 1px solid var(--zt-glass-border);
+  border-radius: 8px; color: var(--zt-text);
+  font-size: 12px; font-family: var(--zt-font); padding: 6px 10px;
+}
+#zt-session-name-input:focus { border-color: var(--zt-accent); background: var(--zt-surface-hover); }
+
+#zt-session-list {
+  display: flex; flex-direction: column; gap: 5px;
+  max-height: 200px; overflow-y: auto; scrollbar-width: thin;
+}
+.zt-session-item {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  background: var(--zt-surface); border: 1px solid var(--zt-glass-border);
+  border-radius: 8px; cursor: pointer;
+  transition: background var(--zt-speed-fast) ease;
+}
+.zt-session-item:hover { background: var(--zt-surface-hover); }
+.zt-session-info { flex: 1; min-width: 0; }
+.zt-session-name { font-size: 12.5px; font-weight: 600; color: var(--zt-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zt-session-meta { font-size: 10.5px; color: var(--zt-text-muted); margin-top: 1px; }
+.zt-session-actions { display: flex; gap: 4px; }
+.zt-session-btn {
+  background: var(--zt-surface); border: 1px solid var(--zt-glass-border);
+  border-radius: 5px; color: var(--zt-text-muted); font-size: 10px; padding: 3px 6px; cursor: pointer;
+}
+.zt-session-btn:hover { color: var(--zt-text); background: var(--zt-surface-hover); }
+.zt-session-btn.zt-danger:hover { color: var(--zt-danger); background: rgba(255,107,138,0.1); }
+
+.zt-empty-state {
+  text-align: center; color: var(--zt-text-muted);
+  font-size: 12px; padding: 18px 0;
+}
+
+/* ─── Toast notifications ─────────────────────────────────────────────────── */
+#zt-toast-container {
+  position: fixed; bottom: 24px; right: 24px;
+  z-index: calc(var(--zt-z) + 20);
+  display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none;
+}
+.zt-toast {
+  background: var(--zt-glass-bg);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--zt-glass-border);
+  border-radius: 10px; padding: 10px 14px;
+  font-size: 13px; color: var(--zt-text);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.4);
+  display: flex; align-items: center; gap: 8px;
+  animation: zt-toast-in var(--zt-speed) var(--zt-easing-out) both;
+  pointer-events: auto;
+}
+.zt-toast.zt-toast-exit { animation: zt-toast-out 180ms ease forwards; }
+.zt-toast-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--zt-accent); flex-shrink: 0; }
+.zt-toast-dot.zt-error { background: var(--zt-danger); }
+.zt-toast-dot.zt-warn  { background: var(--zt-warn); }
+
+/* ─── Keyboard hint ───────────────────────────────────────────────────────── */
+.zt-kbd {
+  display: inline-flex; align-items: center; gap: 2px;
+  font-family: var(--zt-mono); font-size: 10px;
+  background: var(--zt-surface); border: 1px solid var(--zt-glass-border);
+  border-radius: 4px; padding: 1px 5px; color: var(--zt-text-muted);
+}
+
+/* ─── Keyframe animations ─────────────────────────────────────────────────── */
+@keyframes zt-tab-in {
+  from { opacity: 0; transform: translateY(-5px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+@keyframes zt-menu-in {
+  from { opacity: 0; transform: scale(0.94) translateY(-4px); }
+  to   { opacity: 1; transform: scale(1)    translateY(0); }
+}
+@keyframes zt-panel-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+@keyframes zt-toast-in {
+  from { opacity: 0; transform: translateX(28px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes zt-toast-out {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(28px); }
+}
+
+/* ─── Animation speed variants ────────────────────────────────────────────── */
+#zt-root.zt-speed-slow   { --zt-speed: var(--zt-speed-slow); }
+#zt-root.zt-speed-normal { --zt-speed: var(--zt-speed-normal); }
+#zt-root.zt-speed-fast   { --zt-speed: var(--zt-speed-fast); }
+
+/* ─── Fullscreen — hide completely ───────────────────────────────────────── */
+:fullscreen        #zt-root,
+:-webkit-full-screen #zt-root { display: none !important; }
+
+/* ─── Reduced motion ─────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  #zt-bar,
+  .zt-tab-item,
+  .zt-action-btn,
+  .zt-toast,
+  #zt-context-menu {
+    transition: none !important;
+    animation:  none !important;
+  }
+}
